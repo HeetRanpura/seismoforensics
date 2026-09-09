@@ -1,0 +1,154 @@
+# Data pipeline configuration
+# All values here are overridable via environment variables (SEISMOFORENSICS_*)
+# or CLI flags in the scripts.
+
+# ---------------------------------------------------------------------------
+# Catalog acquisition (USGS ComCat via ObsPy FDSN event client)
+# ---------------------------------------------------------------------------
+catalog:
+  # FDSN client name for event queries (USGS = earthquake.usgs.gov)
+  client: "USGS"
+
+  # Time window for catalog pull (ISO 8601 UTC)
+  starttime: "2010-01-01T00:00:00"
+  endtime:   "2023-12-31T23:59:59"
+
+  # Geographic bounding box [min_lat, max_lat, min_lon, max_lon]
+  # Default: Western United States (includes Nevada Test Site region,
+  # major mining districts in NV/UT/ID, and high seismicity in CA/WA/OR)
+  minlatitude:  32.0
+  maxlatitude:  49.0
+  minlongitude: -125.0
+  maxlongitude: -104.0
+
+  # Magnitude filter
+  minmagnitude: 2.0
+  maxmagnitude: 8.5  # no effective upper bound for this region
+
+  # Event types to include (FDSN eventtype strings)
+  # "earthquake" + all explosion subtypes we want to classify
+  eventtypes:
+    - "earthquake"
+    - "quarry blast"
+    - "mining explosion"
+    - "chemical explosion"
+    - "nuclear explosion"
+    - "explosion"           # catch-all for ambiguous catalog entries
+
+  # Maximum results per FDSN page (API limit)
+  fdsn_limit: 10000
+
+  # Retry policy for FDSN timeouts
+  max_retries: 5
+  retry_backoff_base: 2.0   # seconds; actual wait = base ** attempt
+
+  # ---------------------------------------------------------------------------
+  # QC / label-integrity flags
+  # ---------------------------------------------------------------------------
+  # Events labeled as an explosion type but with depth > this threshold
+  # are flagged as "suspicious" in the output catalog.
+  # A quarry blast at 40 km depth is almost certainly mislabeled.
+  explosion_max_depth_km: 20.0
+
+  # Magnitude type preference order.
+  # The pipeline will use the first available type for each event.
+  # Events with ONLY types not in this list are flagged; a conversion
+  # is documented and applied if possible (mb→Mw via Choy & Boatwright 1995).
+  preferred_magnitude_types:
+    - "Mw"
+    - "Mww"   # W-phase moment magnitude
+    - "Mwb"   # body-wave moment magnitude
+    - "ML"    # local magnitude (acceptable fallback for M<4)
+
+  # Label collapsing: all explosion subtypes in `eventtypes` above are
+  # collapsed to a single "explosion" class label for the model.
+  # The original subtype string is retained in the `event_subtype` column.
+  collapse_explosion_subtypes: true
+
+  # Path for persisted catalog snapshots (relative to repo root)
+  output_dir: "data/catalogs"
+
+# ---------------------------------------------------------------------------
+# Waveform retrieval (EarthScope FDSN waveform client)
+# ---------------------------------------------------------------------------
+waveforms:
+  # FDSN client name for waveform + station metadata
+  client: "EARTHSCOPE"
+
+  # Station search radius around each event epicenter (km)
+  station_radius_km: 200.0
+
+  # FDSN channel priority list (tried in order; first available used)
+  channels:
+    - "BH?"   # broadband, 3 components
+    - "HH?"   # high-broadband (100 sps; resampled downstream)
+    - "EH?"   # short-period broadband
+    - "SH?"   # short-period
+
+  # Component preference: Z (vertical) is primary; use all 3 if available
+  preferred_components: ["Z", "N", "E"]
+
+  # Waveform window relative to event origin time (seconds)
+  pre_origin_s:  -30.0   # 30 s before origin
+  post_origin_s: 300.0   # 5 min after origin
+
+  # Local cache directory for miniSEED files (gitignored)
+  raw_dir: "data/raw"
+
+  # Maximum number of stations per event (to bound data volume)
+  max_stations_per_event: 5
+
+  # Retry policy (same backoff scheme as catalog)
+  max_retries: 5
+  retry_backoff_base: 2.0
+
+# ---------------------------------------------------------------------------
+# Preprocessing & QC
+# ---------------------------------------------------------------------------
+preprocessing:
+  # Target sample rate after resampling (sps)
+  # 50 sps → Nyquist at 25 Hz, adequate for regional P/S discriminants
+  target_sample_rate: 50.0
+
+  # Output units after instrument response removal
+  # "VEL" = velocity (m/s), standard for discriminant features
+  response_output: "VEL"
+
+  # Pre-filter for response removal (Hz): [f1, f2, f3, f4]
+  # Suppresses low-frequency drift and high-frequency noise during deconvolution
+  response_pre_filter: [0.01, 0.02, 45.0, 50.0]
+
+  # SNR threshold: waveforms below this are flagged/dropped
+  # SNR computed as: 20*log10(RMS_signal / RMS_noise) in dB
+  min_snr_db: 10.0
+
+  # Noise window: seconds before estimated P-arrival
+  noise_window_s: 20.0
+
+  # Signal window: seconds after estimated P-arrival
+  signal_window_s: 40.0
+
+  # P-arrival travel time model (ObsPy TauPy)
+  taup_model: "iasp91"
+
+  # Directory for QC'd waveforms (gitignored)
+  interim_dir: "data/interim"
+
+# ---------------------------------------------------------------------------
+# Feature extraction
+# ---------------------------------------------------------------------------
+features:
+  # Phase windows relative to estimated P/S arrivals (seconds)
+  p_window_s: [0.0, 10.0]    # [before P, after P]
+  s_window_s: [0.0, 20.0]    # [before S, after S]
+  coda_window_s: [0.0, 60.0] # [after S, duration]
+
+  # Spectral ratio: frequency bands for high-freq vs. low-freq ratio (Hz)
+  hf_band: [4.0, 10.0]
+  lf_band: [0.5, 2.0]
+
+  # Ms:mb discriminant: only computed if both values exist in catalog
+  use_ms_mb: true
+
+  # Output path for feature table (gitignored)
+  output_path: "data/processed/features.parquet"

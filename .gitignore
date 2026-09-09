@@ -1,0 +1,93 @@
+# =============================================================================
+# seismoforensics — .gitignore
+# =============================================================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+.eggs/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+.env
+
+# --- uv ---
+uv.lock          # large binary; reproducibility handled by pyproject.toml bounds
+.uv/
+
+# --- Pytest / Coverage ---
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- Mypy ---
+.mypy_cache/
+
+# --- Ruff ---
+.ruff_cache/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+*.ipynb
+
+# --- macOS ---
+.DS_Store
+.AppleDouble
+
+# --- IDEs ---
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# =============================================================================
+# DATA — raw waveforms and large files must never be committed
+# =============================================================================
+data/raw/
+data/interim/
+data/processed/
+# data/catalogs/ is intentionally NOT ignored — small versioned CSV/Parquet snapshots
+
+# miniSEED and SAC waveform files anywhere
+*.mseed
+*.sac
+*.seed
+
+# =============================================================================
+# MODELS — trained weights
+# Distribute via GitHub Releases or DVC, not raw git objects
+# =============================================================================
+/models/
+*.pt
+*.pth
+*.ckpt
+
+# =============================================================================
+# EXPERIMENT TRACKING
+# =============================================================================
+mlruns/
+wandb/
+
+# =============================================================================
+# REPORTS — generated figures (regenerate from scripts)
+# =============================================================================
+reports/figures/
+
+# =============================================================================
+# ENVIRONMENT / SECRETS
+# =============================================================================
+.env
+*.env.local
+*.pem
+*.key

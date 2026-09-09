@@ -1,0 +1,98 @@
+# Training, splitting, and experiment-tracking configuration
+
+# ---------------------------------------------------------------------------
+# Reproducibility
+# ---------------------------------------------------------------------------
+seed: 42   # global random seed; sets random, numpy, torch, cudnn determinism
+
+# ---------------------------------------------------------------------------
+# Dataset splits
+# ---------------------------------------------------------------------------
+splits:
+  # Train / validation / test fractions (must sum to 1.0)
+  train_frac: 0.70
+  val_frac:   0.15
+  test_frac:  0.15
+
+  # Stratification: split by (class × magnitude_bin) to preserve rare class
+  # and extreme magnitude representation in every partition
+  stratify_by: ["class", "magnitude_bin"]
+
+  # Magnitude bins used for stratification (Mw boundaries)
+  magnitude_bins: [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 8.5]
+
+  # Geographic blocking: K-means clusters on (lat, lon) for geo-blocked split
+  n_geo_clusters: 10   # tune if region coverage is uneven
+
+  # Output directories for split Parquet files (gitignored)
+  output_dir: "data/processed/splits"
+
+# ---------------------------------------------------------------------------
+# Synthetic augmentation (applied to training set only)
+# ---------------------------------------------------------------------------
+augmentation:
+  # Ratio of synthetic explosions generated per real explosion in train set
+  # e.g. 4 → for every 1 real explosion, 4 synthetic explosions are created
+  synthetic_ratio: 4
+
+  # Spectral modification parameters for synthetic explosion generation
+  s_wave_damping: 0.15      # multiply S-window amplitude by this factor
+  spectral_hf_boost: 1.8   # multiply high-freq (>4 Hz) spectral energy
+
+  # Whether augmentation is enabled (set false to run without synthetic data)
+  enabled: true
+
+# ---------------------------------------------------------------------------
+# Training loop
+# ---------------------------------------------------------------------------
+training:
+  batch_size: 64
+  num_epochs: 100
+  learning_rate: 1.0e-3
+  weight_decay: 1.0e-4
+
+  # Learning rate schedule: cosine annealing
+  lr_schedule: "cosine"
+  lr_min: 1.0e-6
+
+  # Early stopping: monitor val F1 on explosion class
+  early_stopping_patience: 15
+  early_stopping_metric: "val_explosion_f1"
+  early_stopping_mode: "max"
+
+  # Gradient clipping (max norm)
+  grad_clip_norm: 1.0
+
+  # Save checkpoint every N epochs (best-val-metric checkpoint always saved)
+  checkpoint_every_n_epochs: 10
+
+  # Device: "cpu" | "cuda" | "mps" (Apple Silicon)
+  # Set "auto" to let the code detect the best available device
+  device: "auto"
+
+  # Model output directory (gitignored)
+  model_dir: "models"
+
+# ---------------------------------------------------------------------------
+# Experiment tracking (MLflow)
+# ---------------------------------------------------------------------------
+mlflow:
+  # experiment name in MLflow UI
+  experiment_name: "seismoforensics"
+  # local tracking URI (mlruns/ dir relative to repo root)
+  tracking_uri: "mlruns"
+  # log model artifacts (checkpoint) to MLflow run
+  log_model: true
+
+# ---------------------------------------------------------------------------
+# Evaluation — performance surface binning
+# ---------------------------------------------------------------------------
+evaluation:
+  # Magnitude bins for performance surface (Mw boundaries)
+  magnitude_bins: [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 8.5]
+
+  # Epicentral distance bins (km boundaries)
+  distance_bins: [0, 50, 100, 150, 200, 300, 500, 1000]
+
+  # Report output directory
+  figures_dir: "reports/figures"

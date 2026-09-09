@@ -1,0 +1,76 @@
+# Model architecture and loss configuration
+
+# ---------------------------------------------------------------------------
+# Backbone — 1D CNN operating on waveform time series
+# ---------------------------------------------------------------------------
+backbone:
+  # Input waveform window length (seconds, centered on P-arrival)
+  # At 50 sps this = 3000 time steps
+  window_s: 60.0
+
+  # Number of input channels (1 = vertical component only; 3 = Z+N+E)
+  in_channels: 1
+
+  # CNN blocks: list of [out_channels, kernel_size, pool_size]
+  conv_blocks:
+    - [32,  7, 2]
+    - [64,  5, 2]
+    - [128, 3, 2]
+    - [256, 3, 2]
+
+  # Embedding dimension (output of global average pooling → linear projection)
+  embedding_dim: 256
+
+  # Whether to fuse hand-crafted physics features with CNN embedding (late fusion)
+  # Set false for a pure-waveform ablation
+  use_physics_features: true
+
+  # Number of physics discriminant features (must match discriminants.py output)
+  n_physics_features: 10
+
+  # Dropout on the fused embedding
+  dropout: 0.3
+
+# ---------------------------------------------------------------------------
+# Classification head — earthquake vs. explosion
+# ---------------------------------------------------------------------------
+classification_head:
+  # Output: 1 logit → sigmoid (binary BCE / focal loss)
+  # Switch to n_classes > 2 and softmax if subtype classification is added
+  n_classes: 1
+  hidden_dim: 128
+
+# ---------------------------------------------------------------------------
+# Regression head — magnitude estimation
+# ---------------------------------------------------------------------------
+regression_head:
+  hidden_dim: 128
+
+# ---------------------------------------------------------------------------
+# Joint loss weighting
+# These are hyperparameters — tune via experiment runs, not by editing code
+# ---------------------------------------------------------------------------
+loss:
+  # λ_cls: weight for classification loss
+  lambda_cls: 1.0
+
+  # λ_reg: weight for regression loss
+  # Regression is secondary to classification in this forensic task
+  lambda_reg: 0.5
+
+  # Focal loss parameters (classification)
+  focal_gamma: 2.0    # focusing parameter; 0 = standard BCE
+  focal_alpha: 0.75   # class weight for the minority (explosion) class
+
+  # Huber loss delta (regression)
+  huber_delta: 0.5
+
+# ---------------------------------------------------------------------------
+# Baseline model (scikit-learn GBT on physics features only)
+# ---------------------------------------------------------------------------
+baseline:
+  n_estimators: 200
+  max_depth: 5
+  learning_rate: 0.05
+  subsample: 0.8
+  random_state: 42   # overridden by train.yaml global seed
