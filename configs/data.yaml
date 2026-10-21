@@ -3,11 +3,53 @@
 # or CLI flags in the scripts.
 
 # ---------------------------------------------------------------------------
-# Catalog acquisition (USGS ComCat via ObsPy FDSN event client)
+# Curated ML-ready datasets (Tier 1 — waveform + label bundled via SeisBench)
 # ---------------------------------------------------------------------------
+# These are loaded by seismoforensics.data.curated.SeisBenchLoader and mapped
+# into the same catalog schema as the FDSN providers below.  They are the
+# primary source of *explosion* labels (PNW) and of earthquake/noise volume
+# (STEAD, INSTANCE).  Requires the optional `curated` extra (seisbench).
+curated_datasets:
+  enabled: true           # PNW curated download active
+  cache_dir: "data/curated"
+  datasets:
+    - name: "PNW"         # 65,384 analyst-verified events, 2002–2022; HAS explosions
+      # Map each dataset's native `source_type` string → our class_label.
+      # Anything not listed here is dropped (surface event, sonic boom, thunder,
+      # plane crash) so only earthquake/explosion enter the binary task.
+      label_map:
+        earthquake: "earthquake"
+        explosion: "explosion"
+      max_events: null    # null = all; set an int to subsample for quick runs
+    # STEAD / INSTANCE add earthquake/noise volume (no explosions) and are large
+    # (~1.2M traces each). Re-enable when you want that volume.
+    # - name: "STEAD"
+    #   label_map: {earthquake: "earthquake"}
+    #   max_events: null
+    # - name: "INSTANCE"
+    #   label_map: {earthquake: "earthquake"}
+    #   max_events: null
+
+# ---------------------------------------------------------------------------
+# Catalog acquisition (Tier 2 — FDSN event catalogs)
+# ---------------------------------------------------------------------------
+# Backward-compatible: the single-provider keys below (client, bounding box,
+# time window, …) are the DEFAULT used when `providers`/`regions` are absent.
+# To pull globally from multiple catalogs, populate `providers` and `regions`;
+# MultiCatalogFetcher expands providers × regions, merging the shared keys.
 catalog:
+  # --- Multi-provider mode (optional) --------------------------------------
+  # providers:
+  #   - {client: "USGS", source: "comcat"}
+  #   - {client: "ISC",  source: "isc"}        # 4M+ events incl. known explosions
+  #   - {client: "IASPEI_GT", source: "iaspei_gt"}  # 80k ground-truth events
+  # regions:                                    # omit for a single global box
+  #   - {minlatitude: -90, maxlatitude: 90, minlongitude: -180, maxlongitude: 180}
+
+  # --- Single-provider defaults (used when `providers` is absent) ----------
   # FDSN client name for event queries (USGS = earthquake.usgs.gov)
   client: "USGS"
+  source: "comcat"        # provenance tag written to the `source` column
 
   # Time window for catalog pull (ISO 8601 UTC)
   starttime: "2010-01-01T00:00:00"
@@ -75,6 +117,18 @@ waveforms:
   # FDSN client name for waveform + station metadata
   client: "EARTHSCOPE"
 
+  # Federated routing (optional). When set, a RoutingClient fans each event out
+  # to whichever data center holds nearby stations — required once events come
+  # from global catalogs rather than one region. Leave null for single-client
+  # mode (the default, EarthScope only).
+  # Valid values: "iris-federator", "eida-routing".
+  routing: null
+
+  # Fallback FDSN providers tried (in order) when a direct client call returns
+  # no data. Only used in single-client mode; ignored when `routing` is set.
+  fallback_clients: []
+  # e.g. ["GEOFON", "ORFEUS", "RESIF", "INGV", "GEONET", "AUSPASS", "SCEDC", "NCEDC"]
+
   # Station search radius around each event epicenter (km)
   station_radius_km: 200.0
 
@@ -101,6 +155,40 @@ waveforms:
   # Retry policy (same backoff scheme as catalog)
   max_retries: 5
   retry_backoff_base: 2.0
+
+# ---------------------------------------------------------------------------
+# Streaming waveform layer (P2) — disk-bounded
+# ---------------------------------------------------------------------------
+# Raw miniSEED is never archived. Each trace is fetched to a scratch cache,
+# preprocessed, reduced to one feature row + one fixed-length window, then the
+# raw file is deleted. Persistent cost is ~6 KB/trace (float16) instead of the
+# ~300 KB/trace a raw archive would need.
+streaming:
+  # Narrower than the legacy waveforms block: broadband only, fewer stations,
+  # tighter radius. This is the single biggest lever on runtime — the wide
+  # 200 km / 4-channel search wasted ~88% of its requests on empty channels.
+  channels: ["BH?", "HH?"]
+  station_radius_km: 150.0
+  max_stations_per_event: 5
+
+  # Model input window: 60 s at 50 sps = 3000 samples, starting 5 s before P.
+  window_s: 60.0
+  pre_p_s: 5.0
+
+  # Disposable scratch space; purged after every event and capped hard.
+  scratch_dir: "data/interim/_scratch"
+  cache_cap_mb: 512.0
+
+  # StationXML response metadata, cached across events (a few KB per station).
+  # Kept outside scratch because scratch is purged after every event.
+  inventory_dir: "data/interim/_inventory"
+
+  # Reject traces whose instrument response could not be removed. Raw counts
+  # carry an instrument signature, which is the channel through which a model
+  # learns station identity instead of source physics.
+  require_response: true
+
+  output_dir: "data/processed"
 
 # ---------------------------------------------------------------------------
 # Preprocessing & QC
