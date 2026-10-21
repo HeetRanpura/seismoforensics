@@ -503,7 +503,11 @@ This project deliberately removes those cues and tests on unseen regions, which 
 the shortcut audit, catalogue depth alone scores AUC 0.96 and hour of day 0.78; a model allowed to use such
 cues would score much higher here too, without learning anything about the source.
 
-### 7.5 Limitations
+### 7.5 Check on events after the training period
+
+Eleven events from June 2024 to August 2025, after the training data, were downloaded and classified through the same pipeline. Three were Wyoming mine blasts, in an area with no training pairs, and eight were randomly sampled regional earthquakes (M 2.6–3.4). All eleven were classified correctly: the earthquakes received P(explosion) 0.14–0.45 and the blasts 0.53–0.75, with one usable station per blast. The M 3.6–3.7 blasts' magnitudes were underestimated (about 2.3–2.6), because training magnitudes lie mostly between 2 and 3.
+
+### 7.6 Limitations
 
 1. **Dataset size.** 1,162 traces from 736 events, a consequence of strict matching and filtering
    (3,250 → 2,134 → 1,162 traces).
@@ -570,7 +574,8 @@ The main remaining weakness is generalisation to new regions, where recall drops
 
 | File | What it is |
 |---|---|
-| `Seismoforensics_Submission.ipynb` | The complete, executed project notebook: sections 6.2–6.6, 55 cells (32 code), 13 embedded figures, 0 errors. Self-contained |
+| `Seismoforensics_Submission.ipynb` | The complete, executed project notebook: sections 6.2–6.6, a score summary and an event-classification demo; 65 cells (37 code), 18 embedded figures, 0 errors. Self-contained |
+| `README.md` | How to run the notebook and which demo inputs to show |
 | `Seismoforensics_Report.md` | This document |
 | `data/catalog_wus.parquet` | ComCat events: 4,408 explosions + 66,350 nearby earthquakes (70,758 rows) |
 | `data/stations_wus.parquet` | Broadband station metadata: network, station, location, operating dates (3,624 stations) |
