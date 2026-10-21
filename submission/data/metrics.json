@@ -1,0 +1,618 @@
+{
+  "dataset": {
+    "pairs": 368,
+    "traces": 1162,
+    "events": 736,
+    "stations": 168,
+    "features": [
+      "log_ps_peak",
+      "log_ps_1_2hz",
+      "log_ps_2_4hz",
+      "log_ps_4_8hz",
+      "log_ps_8_16hz",
+      "log_hflf_p",
+      "log_hflf_s",
+      "centroid_p_hz",
+      "centroid_s_hz",
+      "coda_s",
+      "p_complexity",
+      "snr_p_db",
+      "snr_s_db",
+      "log_peak_vel"
+    ]
+  },
+  "cv": [
+    {
+      "task": "classifier",
+      "model": "Majority class",
+      "CV score (F1 or MAE)": 0.0,
+      "\u00b1 std": 0.0,
+      "CV ROC-AUC": 0.5,
+      "best hyper-parameters": "{}"
+    },
+    {
+      "task": "classifier",
+      "model": "Classic P/S discriminant",
+      "CV score (F1 or MAE)": 0.691686206189793,
+      "\u00b1 std": 0.045938660460528496,
+      "CV ROC-AUC": 0.7526829255795893,
+      "best hyper-parameters": "{}"
+    },
+    {
+      "task": "classifier",
+      "model": "Logistic regression",
+      "CV score (F1 or MAE)": 0.8365787638971044,
+      "\u00b1 std": 0.027730174258337882,
+      "CV ROC-AUC": 0.9042743966953702,
+      "best hyper-parameters": "{'C': 0.1}"
+    },
+    {
+      "task": "classifier",
+      "model": "Random forest",
+      "CV score (F1 or MAE)": 0.8388787014734076,
+      "\u00b1 std": 0.0531519694211334,
+      "CV ROC-AUC": 0.9118749059895499,
+      "best hyper-parameters": "{'max_depth': 8, 'max_features': 'sqrt', 'min_samples_leaf': 1}"
+    },
+    {
+      "task": "classifier",
+      "model": "Gradient boosting",
+      "CV score (F1 or MAE)": 0.8424428416913827,
+      "\u00b1 std": 0.048869886870532044,
+      "CV ROC-AUC": 0.9086181461120939,
+      "best hyper-parameters": "{'l2_regularization': 0.0, 'learning_rate': 0.03, 'max_depth': None, 'max_leaf_nodes': 31}"
+    },
+    {
+      "task": "regressor",
+      "model": "Mean magnitude",
+      "CV score (F1 or MAE)": 0.16843146266921222,
+      "\u00b1 std": 0.030436729429672637,
+      "CV ROC-AUC": NaN,
+      "best hyper-parameters": "{}"
+    },
+    {
+      "task": "regressor",
+      "model": "Classic magnitude formula",
+      "CV score (F1 or MAE)": 0.17146642664519834,
+      "\u00b1 std": 0.032014682264055946,
+      "CV ROC-AUC": NaN,
+      "best hyper-parameters": "{}"
+    },
+    {
+      "task": "regressor",
+      "model": "Ridge",
+      "CV score (F1 or MAE)": 0.15282158368322823,
+      "\u00b1 std": 0.030087351144468585,
+      "CV ROC-AUC": NaN,
+      "best hyper-parameters": "{'alpha': 100}"
+    },
+    {
+      "task": "regressor",
+      "model": "Random forest",
+      "CV score (F1 or MAE)": 0.14136991157726303,
+      "\u00b1 std": 0.026104189528876713,
+      "CV ROC-AUC": NaN,
+      "best hyper-parameters": "{'max_depth': 16, 'min_samples_leaf': 5}"
+    },
+    {
+      "task": "regressor",
+      "model": "Gradient boosting",
+      "CV score (F1 or MAE)": 0.14230564065406653,
+      "\u00b1 std": 0.02449248937871594,
+      "CV ROC-AUC": NaN,
+      "best hyper-parameters": "{'learning_rate': 0.03, 'max_depth': 6}"
+    }
+  ],
+  "classification": [
+    {
+      "model": "Majority class",
+      "test set": "in-region",
+      "level": "trace",
+      "F1": 0.0,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "ROC-AUC": 0.5,
+      "Accuracy": 0.5,
+      "n": 182
+    },
+    {
+      "model": "Majority class",
+      "test set": "in-region",
+      "level": "event",
+      "F1": 0.0,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "ROC-AUC": 0.5,
+      "Accuracy": 0.5,
+      "n": 112
+    },
+    {
+      "model": "Majority class",
+      "test set": "out-of-region",
+      "level": "trace",
+      "F1": 0.0,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "ROC-AUC": 0.5,
+      "Accuracy": 0.5,
+      "n": 402
+    },
+    {
+      "model": "Majority class",
+      "test set": "out-of-region",
+      "level": "event",
+      "F1": 0.0,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "ROC-AUC": 0.5,
+      "Accuracy": 0.5,
+      "n": 268
+    },
+    {
+      "model": "Classic P/S discriminant",
+      "test set": "in-region",
+      "level": "trace",
+      "F1": 0.6390532544378699,
+      "Precision": 0.6923076923076923,
+      "Recall": 0.5934065934065934,
+      "ROC-AUC": 0.7373505615263857,
+      "Accuracy": 0.6648351648351648,
+      "n": 182
+    },
+    {
+      "model": "Classic P/S discriminant",
+      "test set": "in-region",
+      "level": "event",
+      "F1": 0.6422018348623854,
+      "Precision": 0.660377358490566,
+      "Recall": 0.625,
+      "ROC-AUC": 0.7168367346938775,
+      "Accuracy": 0.6517857142857143,
+      "n": 112
+    },
+    {
+      "model": "Classic P/S discriminant",
+      "test set": "out-of-region",
+      "level": "trace",
+      "F1": 0.5231607629427792,
+      "Precision": 0.5783132530120482,
+      "Recall": 0.47761194029850745,
+      "ROC-AUC": 0.5774114502116284,
+      "Accuracy": 0.5646766169154229,
+      "n": 402
+    },
+    {
+      "model": "Classic P/S discriminant",
+      "test set": "out-of-region",
+      "level": "event",
+      "F1": 0.5084745762711864,
+      "Precision": 0.5882352941176471,
+      "Recall": 0.44776119402985076,
+      "ROC-AUC": 0.554800623746937,
+      "Accuracy": 0.5671641791044776,
+      "n": 268
+    },
+    {
+      "model": "Logistic regression",
+      "test set": "in-region",
+      "level": "trace",
+      "F1": 0.8936170212765957,
+      "Precision": 0.865979381443299,
+      "Recall": 0.9230769230769231,
+      "ROC-AUC": 0.9485569375679266,
+      "Accuracy": 0.8901098901098901,
+      "n": 182
+    },
+    {
+      "model": "Logistic regression",
+      "test set": "in-region",
+      "level": "event",
+      "F1": 0.8717948717948718,
+      "Precision": 0.8360655737704918,
+      "Recall": 0.9107142857142857,
+      "ROC-AUC": 0.9269770408163266,
+      "Accuracy": 0.8660714285714286,
+      "n": 112
+    },
+    {
+      "model": "Logistic regression",
+      "test set": "out-of-region",
+      "level": "trace",
+      "F1": 0.7197943444730077,
+      "Precision": 0.7446808510638298,
+      "Recall": 0.6965174129353234,
+      "ROC-AUC": 0.8164896908492364,
+      "Accuracy": 0.7288557213930348,
+      "n": 402
+    },
+    {
+      "model": "Logistic regression",
+      "test set": "out-of-region",
+      "level": "event",
+      "F1": 0.7171314741035857,
+      "Precision": 0.7692307692307693,
+      "Recall": 0.6716417910447762,
+      "ROC-AUC": 0.821675206059256,
+      "Accuracy": 0.7350746268656716,
+      "n": 268
+    },
+    {
+      "model": "Random forest",
+      "test set": "in-region",
+      "level": "trace",
+      "F1": 0.925531914893617,
+      "Precision": 0.8969072164948454,
+      "Recall": 0.9560439560439561,
+      "ROC-AUC": 0.9419152276295134,
+      "Accuracy": 0.9230769230769231,
+      "n": 182
+    },
+    {
+      "model": "Random forest",
+      "test set": "in-region",
+      "level": "event",
+      "F1": 0.905982905982906,
+      "Precision": 0.8688524590163934,
+      "Recall": 0.9464285714285714,
+      "ROC-AUC": 0.920280612244898,
+      "Accuracy": 0.9017857142857143,
+      "n": 112
+    },
+    {
+      "model": "Random forest",
+      "test set": "out-of-region",
+      "level": "trace",
+      "F1": 0.7253886010362695,
+      "Precision": 0.7567567567567568,
+      "Recall": 0.6965174129353234,
+      "ROC-AUC": 0.7992128907700304,
+      "Accuracy": 0.736318407960199,
+      "n": 402
+    },
+    {
+      "model": "Random forest",
+      "test set": "out-of-region",
+      "level": "event",
+      "F1": 0.6991869918699187,
+      "Precision": 0.7678571428571429,
+      "Recall": 0.6417910447761194,
+      "ROC-AUC": 0.7997883715749611,
+      "Accuracy": 0.7238805970149254,
+      "n": 268
+    },
+    {
+      "model": "Gradient boosting",
+      "test set": "in-region",
+      "level": "trace",
+      "F1": 0.8829787234042553,
+      "Precision": 0.8556701030927835,
+      "Recall": 0.9120879120879121,
+      "ROC-AUC": 0.9539910638811738,
+      "Accuracy": 0.8791208791208791,
+      "n": 182
+    },
+    {
+      "model": "Gradient boosting",
+      "test set": "in-region",
+      "level": "event",
+      "F1": 0.8813559322033898,
+      "Precision": 0.8387096774193549,
+      "Recall": 0.9285714285714286,
+      "ROC-AUC": 0.9279336734693877,
+      "Accuracy": 0.875,
+      "n": 112
+    },
+    {
+      "model": "Gradient boosting",
+      "test set": "out-of-region",
+      "level": "trace",
+      "F1": 0.7216494845360825,
+      "Precision": 0.7486631016042781,
+      "Recall": 0.6965174129353234,
+      "ROC-AUC": 0.7989901240068316,
+      "Accuracy": 0.7313432835820896,
+      "n": 402
+    },
+    {
+      "model": "Gradient boosting",
+      "test set": "out-of-region",
+      "level": "event",
+      "F1": 0.7068273092369478,
+      "Precision": 0.7652173913043478,
+      "Recall": 0.6567164179104478,
+      "ROC-AUC": 0.797727779015371,
+      "Accuracy": 0.7276119402985075,
+      "n": 268
+    },
+    {
+      "model": "Multi-task CNN",
+      "test set": "in-region",
+      "level": "trace",
+      "F1": 0.9297297297297298,
+      "Precision": 0.9148936170212766,
+      "Recall": 0.945054945054945,
+      "ROC-AUC": 0.9615988407197199,
+      "Accuracy": 0.9285714285714286,
+      "n": 182
+    },
+    {
+      "model": "Multi-task CNN",
+      "test set": "in-region",
+      "level": "event",
+      "F1": 0.9043478260869565,
+      "Precision": 0.8813559322033898,
+      "Recall": 0.9285714285714286,
+      "ROC-AUC": 0.951530612244898,
+      "Accuracy": 0.9017857142857143,
+      "n": 112
+    },
+    {
+      "model": "Multi-task CNN",
+      "test set": "out-of-region",
+      "level": "trace",
+      "F1": 0.7806122448979592,
+      "Precision": 0.8010471204188482,
+      "Recall": 0.7611940298507462,
+      "ROC-AUC": 0.8544342961807876,
+      "Accuracy": 0.7860696517412935,
+      "n": 402
+    },
+    {
+      "model": "Multi-task CNN",
+      "test set": "out-of-region",
+      "level": "event",
+      "F1": 0.7923076923076923,
+      "Precision": 0.8174603174603174,
+      "Recall": 0.7686567164179104,
+      "ROC-AUC": 0.8653374916462464,
+      "Accuracy": 0.7985074626865671,
+      "n": 268
+    }
+  ],
+  "magnitude": [
+    {
+      "model": "Mean magnitude",
+      "test set": "in-region",
+      "level": "trace",
+      "MAE": 0.1781088634548843,
+      "RMSE": 0.22609640655258625,
+      "Bias": 0.0018382828244422238,
+      "n": 182
+    },
+    {
+      "model": "Mean magnitude",
+      "test set": "in-region",
+      "level": "event",
+      "MAE": 0.15820934256055372,
+      "RMSE": 0.20294447688383083,
+      "Bias": 0.010643227879387271,
+      "n": 112
+    },
+    {
+      "model": "Mean magnitude",
+      "test set": "out-of-region",
+      "level": "trace",
+      "MAE": 0.27582976122845976,
+      "RMSE": 0.40012438242826115,
+      "Bias": -0.1535936235776134,
+      "n": 402
+    },
+    {
+      "model": "Mean magnitude",
+      "test set": "out-of-region",
+      "level": "event",
+      "MAE": 0.24191628363373444,
+      "RMSE": 0.3536492300035727,
+      "Bias": -0.13264834994577263,
+      "n": 268
+    },
+    {
+      "model": "Classic magnitude formula",
+      "test set": "in-region",
+      "level": "trace",
+      "MAE": 0.16533507647035012,
+      "RMSE": 0.21111896389805476,
+      "Bias": 0.008418544986141146,
+      "n": 182
+    },
+    {
+      "model": "Classic magnitude formula",
+      "test set": "in-region",
+      "level": "event",
+      "MAE": 0.14501812905572833,
+      "RMSE": 0.18655520613076157,
+      "Bias": 0.016501482592181083,
+      "n": 112
+    },
+    {
+      "model": "Classic magnitude formula",
+      "test set": "out-of-region",
+      "level": "trace",
+      "MAE": 0.25312429673095466,
+      "RMSE": 0.3685058761668075,
+      "Bias": -0.1418612239242822,
+      "n": 402
+    },
+    {
+      "model": "Classic magnitude formula",
+      "test set": "out-of-region",
+      "level": "event",
+      "MAE": 0.22120722099324042,
+      "RMSE": 0.3239862683002444,
+      "Bias": -0.1206486402325413,
+      "n": 268
+    },
+    {
+      "model": "Ridge",
+      "test set": "in-region",
+      "level": "trace",
+      "MAE": 0.16053899629689866,
+      "RMSE": 0.20336116568945206,
+      "Bias": 0.019017320612413936,
+      "n": 182
+    },
+    {
+      "model": "Ridge",
+      "test set": "in-region",
+      "level": "event",
+      "MAE": 0.1389931601521742,
+      "RMSE": 0.17768503989358,
+      "Bias": 0.020191367636879152,
+      "n": 112
+    },
+    {
+      "model": "Ridge",
+      "test set": "out-of-region",
+      "level": "trace",
+      "MAE": 0.23166413414971707,
+      "RMSE": 0.34315938635494914,
+      "Bias": -0.1451948287461292,
+      "n": 402
+    },
+    {
+      "model": "Ridge",
+      "test set": "out-of-region",
+      "level": "event",
+      "MAE": 0.20203845523403363,
+      "RMSE": 0.3000308110115938,
+      "Bias": -0.12922073131829684,
+      "n": 268
+    },
+    {
+      "model": "Random forest",
+      "test set": "in-region",
+      "level": "trace",
+      "MAE": 0.15157811005093322,
+      "RMSE": 0.19777548345660756,
+      "Bias": 0.007139641519703771,
+      "n": 182
+    },
+    {
+      "model": "Random forest",
+      "test set": "in-region",
+      "level": "event",
+      "MAE": 0.13081634049240273,
+      "RMSE": 0.17101485199340685,
+      "Bias": 0.007081966053419093,
+      "n": 112
+    },
+    {
+      "model": "Random forest",
+      "test set": "out-of-region",
+      "level": "trace",
+      "MAE": 0.2174976416485469,
+      "RMSE": 0.3229804796186295,
+      "Bias": -0.13163865574331302,
+      "n": 402
+    },
+    {
+      "model": "Random forest",
+      "test set": "out-of-region",
+      "level": "event",
+      "MAE": 0.19901024244854715,
+      "RMSE": 0.295028469362632,
+      "Bias": -0.12615401948842955,
+      "n": 268
+    },
+    {
+      "model": "Gradient boosting",
+      "test set": "in-region",
+      "level": "trace",
+      "MAE": 0.14885255026921376,
+      "RMSE": 0.19953362159126553,
+      "Bias": 6.644221747398438e-05,
+      "n": 182
+    },
+    {
+      "model": "Gradient boosting",
+      "test set": "in-region",
+      "level": "event",
+      "MAE": 0.12836797873045738,
+      "RMSE": 0.17106437907043454,
+      "Bias": 0.001477612625816943,
+      "n": 112
+    },
+    {
+      "model": "Gradient boosting",
+      "test set": "out-of-region",
+      "level": "trace",
+      "MAE": 0.215969266718458,
+      "RMSE": 0.319035973253889,
+      "Bias": -0.13559047726222928,
+      "n": 402
+    },
+    {
+      "model": "Gradient boosting",
+      "test set": "out-of-region",
+      "level": "event",
+      "MAE": 0.19679555734700774,
+      "RMSE": 0.29064362072789096,
+      "Bias": -0.12894356114235847,
+      "n": 268
+    },
+    {
+      "model": "Multi-task CNN",
+      "test set": "in-region",
+      "level": "trace",
+      "MAE": 0.15604114364791702,
+      "RMSE": 0.19533334452476767,
+      "Bias": 0.021713817093398563,
+      "n": 182
+    },
+    {
+      "model": "Multi-task CNN",
+      "test set": "in-region",
+      "level": "event",
+      "MAE": 0.13791822178023203,
+      "RMSE": 0.17290458764612823,
+      "Bias": 0.027241505554744187,
+      "n": 112
+    },
+    {
+      "model": "Multi-task CNN",
+      "test set": "out-of-region",
+      "level": "trace",
+      "MAE": 0.2349979055936064,
+      "RMSE": 0.3433425202628729,
+      "Bias": -0.12823346833091467,
+      "n": 402
+    },
+    {
+      "model": "Multi-task CNN",
+      "test set": "out-of-region",
+      "level": "event",
+      "MAE": 0.20873403748469568,
+      "RMSE": 0.30486383001009254,
+      "Bias": -0.11461641496686792,
+      "n": 268
+    }
+  ],
+  "cnn": {
+    "parameters": 36867,
+    "epochs_trained": 44,
+    "best_epoch": 34,
+    "channels": [
+      16,
+      32,
+      64,
+      64
+    ],
+    "kernels": [
+      7,
+      5,
+      5,
+      3
+    ],
+    "pool": 4,
+    "dropout": 0.3,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 64,
+    "max_epochs": 60,
+    "patience": 10,
+    "focal_gamma": 2.0,
+    "focal_alpha": 0.5,
+    "huber_delta": 0.5,
+    "lambda_reg": 0.5
+  }
+}

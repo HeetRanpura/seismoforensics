@@ -42,8 +42,8 @@ from typing import Any
 
 import pandas as pd
 from obspy import UTCDateTime
-from obspy.clients.fdsn import Client
-from obspy.clients.fdsn.header import FDSNNoDataException, FDSNException
+from obspy.clients.fdsn import Client, RoutingClient
+from obspy.clients.fdsn.header import FDSNException, FDSNNoDataException
 from obspy.geodetics.base import gps2dist_azimuth
 
 from seismoforensics.utils.logging import get_logger
@@ -101,6 +101,12 @@ class WaveformFetcher:
     def __init__(self, config: dict[str, Any]) -> None:
         self.cfg = config
         self.client_name: str = config.get("client", "EARTHSCOPE")
+        # Federated routing (e.g. "iris-federator", "eida-routing"). When set, a
+        # single RoutingClient resolves every event to whichever data center
+        # holds nearby stations — the mechanism for global coverage. When null,
+        # the primary client is used, with `fallback_clients` tried in order.
+        self.routing: str | None = config.get("routing")
+        self.fallback_clients: list[str] = config.get("fallback_clients", [])
         self.radius_km: float = config.get("station_radius_km", 200.0)
         self.channels: list[str] = config.get("channels", ["BH?", "HH?"])
         self.pre_origin_s: float = config.get("pre_origin_s", -30.0)
@@ -123,11 +129,11 @@ class WaveformFetcher:
             DataFrame of :class:`WaveformRecord` rows — the retrieval log.
             Also written to ``data/raw/retrieval_log.csv``.
         """
-        client = Client(self.client_name)
+        clients = self._build_clients()
         records: list[WaveformRecord] = []
 
         for _, row in catalog.iterrows():
-            event_records = self._fetch_event(client, row)
+            event_records = self._fetch_event(clients, row)
             records.extend(event_records)
 
         log_df = pd.DataFrame([r.__dict__ for r in records])
@@ -145,33 +151,64 @@ class WaveformFetcher:
         return log_df
 
     # ------------------------------------------------------------------
-    def _fetch_event(self, client: Client, row: pd.Series) -> list[WaveformRecord]:
+    def _build_clients(self) -> list[Any]:
+        """Construct the ordered list of FDSN clients to try per event.
+
+        Returns a single :class:`RoutingClient` when ``routing`` is configured
+        (it federates internally), otherwise the primary :class:`Client` followed
+        by each ``fallback_clients`` entry.
+        """
+        if self.routing:
+            log.info("waveform_routing_enabled", router=self.routing)
+            return [RoutingClient(self.routing)]
+        clients: list[Any] = [Client(self.client_name)]
+        for name in self.fallback_clients:
+            try:
+                clients.append(Client(name))
+            except Exception as exc:  # unknown/unreachable provider — skip
+                log.warning("fallback_client_init_failed", client=name, error=str(exc))
+        return clients
+
+    # ------------------------------------------------------------------
+    def _fetch_event(self, clients: list[Any], row: pd.Series) -> list[WaveformRecord]:
         """Fetch waveforms for a single catalog event.
 
+        Tries each client in order until one yields candidate stations, so an
+        event anywhere on Earth resolves to a data center that holds its data.
+
         Args:
-            client: Initialised FDSN client.
+            clients: Ordered FDSN clients (routing or primary + fallbacks).
             row: A single row from the catalog DataFrame.
 
         Returns:
             List of :class:`WaveformRecord` (one per station attempt).
         """
         event_id: str = row["event_id"]
-        origin_time = UTCDateTime(str(row["origin_time_utc"]))
+        # Normalise via pandas first: the value may be a tz-aware pandas
+        # Timestamp (read back from Parquet), a datetime, or an ISO string.
+        # UTCDateTime cannot parse pandas' "YYYY-MM-DD HH:MM:SS+00:00" repr
+        # directly, so hand it a real datetime object.
+        origin_time = UTCDateTime(pd.Timestamp(row["origin_time_utc"]).to_pydatetime())
         event_lat: float = float(row["latitude"])
         event_lon: float = float(row["longitude"])
 
         t_start = origin_time + self.pre_origin_s
         t_end = origin_time + self.post_origin_s
 
-        # Find candidate stations
-        try:
-            inventory = self._get_stations_near(client, event_lat, event_lon, origin_time)
-        except Exception as exc:
-            log.warning(
-                "station_search_failed",
-                event_id=event_id,
-                error=str(exc),
-            )
+        # Find candidate stations — first client that returns any wins.
+        client = None
+        inventory = None
+        for candidate in clients:
+            try:
+                inv = self._get_stations_near(candidate, event_lat, event_lon, origin_time)
+            except Exception as exc:
+                log.warning("station_search_failed", event_id=event_id, error=str(exc))
+                continue
+            if len(inv.get_contents().get("stations", [])) > 0:
+                client, inventory = candidate, inv
+                break
+        if inventory is None:
+            log.warning("no_stations_any_client", event_id=event_id)
             return []
 
         records: list[WaveformRecord] = []
@@ -185,8 +222,10 @@ class WaveformFetcher:
                     break
 
                 dist_m, az, _ = gps2dist_azimuth(
-                    event_lat, event_lon,
-                    station.latitude, station.longitude,
+                    event_lat,
+                    event_lon,
+                    station.latitude,
+                    station.longitude,
                 )
                 dist_km = dist_m / 1000.0
 
@@ -216,7 +255,7 @@ class WaveformFetcher:
     # ------------------------------------------------------------------
     def _get_stations_near(
         self,
-        client: Client,
+        client: Any,
         lat: float,
         lon: float,
         time: UTCDateTime,
@@ -248,7 +287,7 @@ class WaveformFetcher:
     # ------------------------------------------------------------------
     def _fetch_waveform(
         self,
-        client: Client,
+        client: Any,
         event_id: str,
         network: str,
         station: str,
@@ -282,72 +321,95 @@ class WaveformFetcher:
         """
         # Determine cache path
         safe_channel = channel.replace("?", "x")
-        mseed_path = (
-            self.raw_dir
-            / event_id
-            / f"{network}.{station}.{safe_channel}.mseed"
-        )
+        mseed_path = self.raw_dir / event_id / f"{network}.{station}.{safe_channel}.mseed"
 
         # Cache hit: skip network call
         if mseed_path.exists():
             return WaveformRecord(
                 event_id=event_id,
-                network=network, station=station, location=location,
+                network=network,
+                station=station,
+                location=location,
                 channel=channel,
-                station_lat=station_lat, station_lon=station_lon,
-                epicentral_distance_km=dist_km, azimuth_deg=azimuth,
+                station_lat=station_lat,
+                station_lon=station_lon,
+                epicentral_distance_km=dist_km,
+                azimuth_deg=azimuth,
                 mseed_path=str(mseed_path),
-                status="skipped_cached", reason=None,
+                status="skipped_cached",
+                reason=None,
             )
 
         # Network call with retry
         for attempt in range(self.max_retries):
             try:
                 stream = client.get_waveforms(
-                    network=network, station=station,
-                    location=location, channel=channel,
-                    starttime=t_start, endtime=t_end,
+                    network=network,
+                    station=station,
+                    location=location,
+                    channel=channel,
+                    starttime=t_start,
+                    endtime=t_end,
                 )
                 mseed_path.parent.mkdir(parents=True, exist_ok=True)
                 stream.write(str(mseed_path), format="MSEED")
                 log.info(
                     "waveform_retrieved",
-                    event_id=event_id, network=network, station=station,
-                    channel=channel, dist_km=round(dist_km, 1),
+                    event_id=event_id,
+                    network=network,
+                    station=station,
+                    channel=channel,
+                    dist_km=round(dist_km, 1),
                 )
                 return WaveformRecord(
                     event_id=event_id,
-                    network=network, station=station, location=location,
+                    network=network,
+                    station=station,
+                    location=location,
                     channel=channel,
-                    station_lat=station_lat, station_lon=station_lon,
-                    epicentral_distance_km=dist_km, azimuth_deg=azimuth,
+                    station_lat=station_lat,
+                    station_lon=station_lon,
+                    epicentral_distance_km=dist_km,
+                    azimuth_deg=azimuth,
                     mseed_path=str(mseed_path),
-                    status="success", reason=None,
+                    status="success",
+                    reason=None,
                 )
 
             except FDSNNoDataException:
                 log.info(
                     "waveform_no_data",
-                    event_id=event_id, network=network, station=station,
+                    event_id=event_id,
+                    network=network,
+                    station=station,
                     channel=channel,
                 )
                 return WaveformRecord(
                     event_id=event_id,
-                    network=network, station=station, location=location,
+                    network=network,
+                    station=station,
+                    location=location,
                     channel=channel,
-                    station_lat=station_lat, station_lon=station_lon,
-                    epicentral_distance_km=dist_km, azimuth_deg=azimuth,
+                    station_lat=station_lat,
+                    station_lon=station_lon,
+                    epicentral_distance_km=dist_km,
+                    azimuth_deg=azimuth,
                     mseed_path=None,
-                    status="no_data", reason="FDSNNoDataException",
+                    status="no_data",
+                    reason="FDSNNoDataException",
                 )
 
             except FDSNException as exc:
-                wait = self.retry_backoff ** attempt
+                wait = self.retry_backoff**attempt
                 log.warning(
                     "waveform_fdsn_error",
-                    event_id=event_id, network=network, station=station,
-                    channel=channel, attempt=attempt + 1,
-                    max_retries=self.max_retries, wait_s=wait,
+                    event_id=event_id,
+                    network=network,
+                    station=station,
+                    channel=channel,
+                    attempt=attempt + 1,
+                    max_retries=self.max_retries,
+                    wait_s=wait,
                     error=str(exc),
                 )
                 if attempt < self.max_retries - 1:
@@ -355,39 +417,56 @@ class WaveformFetcher:
                 else:
                     return WaveformRecord(
                         event_id=event_id,
-                        network=network, station=station, location=location,
+                        network=network,
+                        station=station,
+                        location=location,
                         channel=channel,
-                        station_lat=station_lat, station_lon=station_lon,
-                        epicentral_distance_km=dist_km, azimuth_deg=azimuth,
+                        station_lat=station_lat,
+                        station_lon=station_lon,
+                        epicentral_distance_km=dist_km,
+                        azimuth_deg=azimuth,
                         mseed_path=None,
-                        status="error", reason=str(exc),
+                        status="error",
+                        reason=str(exc),
                     )
 
             except Exception as exc:
                 log.error(
                     "waveform_unexpected_error",
-                    event_id=event_id, network=network, station=station,
+                    event_id=event_id,
+                    network=network,
+                    station=station,
                     error=str(exc),
                 )
                 return WaveformRecord(
                     event_id=event_id,
-                    network=network, station=station, location=location,
+                    network=network,
+                    station=station,
+                    location=location,
                     channel=channel,
-                    station_lat=station_lat, station_lon=station_lon,
-                    epicentral_distance_km=dist_km, azimuth_deg=azimuth,
+                    station_lat=station_lat,
+                    station_lon=station_lon,
+                    epicentral_distance_km=dist_km,
+                    azimuth_deg=azimuth,
                     mseed_path=None,
-                    status="error", reason=str(exc),
+                    status="error",
+                    reason=str(exc),
                 )
 
         # Should not be reached
         return WaveformRecord(
             event_id=event_id,
-            network=network, station=station, location=location,
+            network=network,
+            station=station,
+            location=location,
             channel=channel,
-            station_lat=station_lat, station_lon=station_lon,
-            epicentral_distance_km=dist_km, azimuth_deg=azimuth,
+            station_lat=station_lat,
+            station_lon=station_lon,
+            epicentral_distance_km=dist_km,
+            azimuth_deg=azimuth,
             mseed_path=None,
-            status="error", reason="exhausted_retries",
+            status="error",
+            reason="exhausted_retries",
         )
 
     # ------------------------------------------------------------------
